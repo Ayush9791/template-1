@@ -1,29 +1,12 @@
 "use client";
-import {useState} from "react";
-import Link from "next/link";
-import {createClient} from "@/lib/supabase/client";
+import {useEffect,useState} from "react";import Link from "next/link";import {createClient} from "@/lib/supabase/client";
 export default function SetupPage(){
- const [form,setForm]=useState({name:"",licence:"",address:"",email:"",password:""});
- const [notice,setNotice]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [form,setForm]=useState({name:"",licence:"",address:"",email:"",password:""});const [signedIn,setSignedIn]=useState(false);const [notice,setNotice]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ useEffect(()=>{const supabase=createClient();supabase.auth.getSession().then(({data})=>setSignedIn(Boolean(data.session)));},[]);
  const change=e=>setForm({...form,[e.target.name]:e.target.value});
- async function submit(e){
-  e.preventDefault();setBusy(true);setError("");setNotice("");
-  try{
-   const supabase=createClient();
-   const result=await supabase.auth.signUp({email:form.email,password:form.password});
-   if(result.error)throw result.error;
-   if(!result.data.session){setNotice("Check your email to confirm the account, then sign in.");setBusy(false);return;}
-   const created=await supabase.rpc("create_pharmacy_for_current_user",{pharmacy_name:form.name,licence_no:form.licence||null,premises_address:form.address||null});
-   if(created.error)throw created.error;
-   window.location.assign("/dashboard");
-  }catch(err){setError(err.message||"Setup failed.");setBusy(false);}
- }
- return <main className="auth-wrap"><section className="auth-card"><Link className="brand" href="/"><span className="brand-mark">+</span>Pharmacy Manager</Link><h1>Set up your pharmacy</h1><p className="muted">Create the first owner account for this deployment.</p><div className="notice">After the first owner is registered, turn off open registration in Supabase Auth.</div><form className="form" onSubmit={submit}>
- <label>Pharmacy name<input className="field" name="name" required value={form.name} onChange={change}/></label>
- <label>Drug licence number<input className="field" name="licence" value={form.licence} onChange={change}/></label>
- <label>Licensed premises address<textarea className="field" name="address" rows="2" value={form.address} onChange={change}/></label>
- <label>Owner email<input className="field" name="email" type="email" required value={form.email} onChange={change}/></label>
- <label>Account password<input className="field" name="password" type="password" minLength="10" required value={form.password} onChange={change}/></label>
- {error&&<div className="notice">{error}</div>}{notice&&<div className="notice">{notice}</div>}
- <button className="btn" disabled={busy}>{busy?"Creating…":"Create owner account"}</button></form><p><Link href="/login" className="text-btn">Already have an account? Sign in</Link></p></section></main>;
+ async function submit(e){e.preventDefault();setBusy(true);setError("");setNotice("");try{const supabase=createClient();if(!signedIn){const result=await supabase.auth.signUp({email:form.email,password:form.password,options:{emailRedirectTo:window.location.origin+"/setup"}});if(result.error)throw result.error;if(!result.data.session){setNotice("Confirm the account using the link sent by email. This page will then let you finish pharmacy setup.");setBusy(false);return;}setSignedIn(true);}const created=await supabase.rpc("create_pharmacy_for_current_user",{pharmacy_name:form.name,licence_no:form.licence||null,premises_address:form.address||null});if(created.error)throw created.error;window.location.assign("/dashboard");}catch(err){setError(err.message||"Setup failed.");setBusy(false);}}
+ return <main className="auth-wrap"><section className="auth-card"><Link className="brand" href="/"><span className="brand-mark">+</span>Pharmacy Manager</Link><h1>Create pharmacy workspace</h1><p className="muted">{signedIn?"Finish setting up the pharmacy linked to your signed-in owner account.":"Register the first owner account for this deployment."}</p><div className="notice">Use this only for the first owner setup. Disable public registration after the owner account is created.</div><form className="form" onSubmit={submit}>
+ <label>Pharmacy name<input className="field" name="name" required maxLength="120" value={form.name} onChange={change}/></label><label>Drug licence number<input className="field" name="licence" maxLength="120" value={form.licence} onChange={change}/></label><label>Licensed premises address<textarea className="field" name="address" rows="2" value={form.address} onChange={change}/></label>
+ {!signedIn&&<><label>Owner email<input className="field" name="email" type="email" required value={form.email} onChange={change}/></label><label>Account password<input className="field" name="password" type="password" minLength="10" required value={form.password} onChange={change}/></label></>}
+ {error&&<div className="notice">{error}</div>}{notice&&<div className="notice">{notice}</div>}<button className="btn" disabled={busy}>{busy?"Creating…":signedIn?"Finish pharmacy setup":"Create owner account"}</button></form><p><Link href="/login" className="text-btn">Already registered? Sign in, then return here</Link></p></section></main>;
 }
