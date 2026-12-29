@@ -1,7 +1,6 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useState} from "react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
 
 const initial=[
  {id:1,name:"Paracetamol",brand:"Dolo",strength:"650 mg",quantity:42,expiry:"2027-08-31",status:"in_stock"},
@@ -11,7 +10,7 @@ const initial=[
  {id:5,name:"ORS",brand:"Electral",strength:"21.8 g",quantity:26,expiry:"2028-01-31",status:"in_stock"}
 ];
 export default function DemoPage(){
- const params=useSearchParams();const [role,setRole]=useState(params.get("role")==="staff"?"staff":"owner");const [items,setItems]=useState(initial);const [name,setName]=useState("");const [quantity,setQuantity]=useState("10");const [notice,setNotice]=useState("");
+ const [role,setRole]=useState("owner");useEffect(()=>{setRole(new URLSearchParams(window.location.search).get("role")==="staff"?"staff":"owner");},[]);const [items,setItems]=useState(initial);const [name,setName]=useState("");const [quantity,setQuantity]=useState("10");const [notice,setNotice]=useState("");
  const canManage=role==="owner";
  const inStock=items.filter(x=>x.quantity>0).length;
  const label=s=>s.replaceAll("_"," ");
